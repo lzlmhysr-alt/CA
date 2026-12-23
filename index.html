@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CA Pause Timer · CA 转写停顿时长计算器</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2318181b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-weight='700' font-size='28'%3E(%C2%B7)%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">(·)</div>
+        <div>
+          <h1 class="brand-title">CA Pause Timer</h1>
+          <p class="brand-subtitle">会话分析（CA）停顿时长计算与转写助手 · 格式 <code>XX:XX:XX:XX</code></p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="unit-control" title="设置 XX:XX:XX:XX 最后两位的计量单位">
+          <span class="control-label">末位单位</span>
+          <div class="segmented" id="unit-selector" role="radiogroup" aria-label="末位时间单位">
+            <button type="button" class="seg-btn active" data-rate="100" data-label="百分秒">1/100s</button>
+            <button type="button" class="seg-btn" data-rate="24" data-label="24 fps">24fps</button>
+            <button type="button" class="seg-btn" data-rate="25" data-label="25 fps">25fps</button>
+            <button type="button" class="seg-btn" data-rate="30" data-label="30 fps">30fps</button>
+            <button type="button" class="seg-btn" data-rate="60" data-label="60 fps">60fps</button>
+          </div>
+          <label class="custom-fps-wrap" title="自定义帧率">
+            <input type="number" id="custom-fps-input" min="1" max="1000" step="any" placeholder="自定义" aria-label="自定义帧率" />
+            <span>fps</span>
+          </label>
+        </div>
+
+        <button type="button" id="theme-toggle" class="icon-btn" title="切换浅色/深色模式" aria-label="切换浅色或深色主题">
+          <span class="theme-icon-sun" aria-hidden="true">☀</span>
+          <span class="theme-icon-moon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-grid">
+      <!-- Left / Primary Column: Input Slots + Duration Hero + Screenshot OCR -->
+      <section class="primary-col">
+        <!-- Input Mode Tabs -->
+        <div class="mode-bar">
+          <div class="mode-tabs" role="tablist" aria-label="输入方式">
+            <button type="button" class="mode-tab active" role="tab" id="tab-manual" aria-selected="true" data-mode="manual">
+              <span class="tab-icon">⌨</span>
+              <span>手动输入</span>
+            </button>
+            <button type="button" class="mode-tab" role="tab" id="tab-ocr" aria-selected="false" data-mode="ocr">
+              <span class="tab-icon">✂</span>
+              <span>截图自动识别</span>
+            </button>
+          </div>
+          <div class="paste-hint">
+            <kbd>Ctrl</kbd> + <kbd>V</kbd> 随时直接粘贴截图识别
+          </div>
+        </div>
+
+        <!-- Timecode Slots Card (Always visible so user sees both inputs & live calculation) -->
+        <div class="card slots-card">
+          <div class="slots-header">
+            <span class="section-eyebrow">时间码槽位 · TIMECODE SLOTS</span>
+            <div class="slot-quick-actions">
+              <button type="button" class="ghost-btn" id="btn-swap" title="互换开始时间与结束时间">⇄ 对调</button>
+              <button type="button" class="ghost-btn" id="btn-chain" title="将当前结束时间填入开始时间，便于连续转写下一处停顿">↴ 结束→开始</button>
+              <button type="button" class="ghost-btn danger-hover" id="btn-clear" title="清空两个时间槽">✕ 清空</button>
+            </div>
+          </div>
+
+          <div class="slots-row">
+            <!-- Start Slot -->
+            <div class="slot-box" id="start-slot-box" data-slot="start">
+              <div class="slot-label-row">
+                <label for="start-input" class="slot-label">
+                  <span class="slot-dot dot-start"></span>
+                  开始时间 <span class="slot-en">START</span>
+                </label>
+                <div class="nudge-group" aria-label="微调开始时间">
+                  <button type="button" class="nudge-btn" data-slot="start" data-delta="-1" title="减 1 单位">−1</button>
+                  <button type="button" class="nudge-btn" data-slot="start" data-delta="1" title="加 1 单位">+1</button>
+                </div>
+              </div>
+              <div class="timecode-input-wrap">
+                <input
+                  type="text"
+                  id="start-input"
+                  class="timecode-input"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="00:00:00:00"
+                  maxlength="14"
+                  aria-describedby="start-hint"
+                />
+                <button type="button" class="slot-upload-mini" data-upload-slot="start" title="上传或拖拽截图仅识别到开始时间">📷</button>
+              </div>
+              <div class="slot-sub-row">
+                <span class="unit-guides"><span>HH</span>:<span>MM</span>:<span>SS</span>:<span class="last-unit-code">CS</span></span>
+                <span class="slot-status" id="start-hint">支持直接连打 8 位数字或粘贴</span>
+              </div>
+            </div>
+
+            <!-- Arrow Divider -->
+            <div class="slot-connector" aria-hidden="true">
+              <div class="connector-line"></div>
+              <div class="connector-badge">Δt</div>
+              <div class="connector-line"></div>
+            </div>
+
+            <!-- End Slot -->
+            <div class="slot-box" id="end-slot-box" data-slot="end">
+              <div class="slot-label-row">
+                <label for="end-input" class="slot-label">
+                  <span class="slot-dot dot-end"></span>
+                  结束时间 <span class="slot-en">END</span>
+                </label>
+                <div class="nudge-group" aria-label="微调结束时间">
+                  <button type="button" class="nudge-btn" data-slot="end" data-delta="-1" title="减 1 单位">−1</button>
+                  <button type="button" class="nudge-btn" data-slot="end" data-delta="1" title="加 1 单位">+1</button>
+                </div>
+              </div>
+              <div class="timecode-input-wrap">
+                <input
+                  type="text"
+                  id="end-input"
+                  class="timecode-input"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="00:00:00:00"
+                  maxlength="14"
+                  aria-describedby="end-hint"
+                />
+                <button type="button" class="slot-upload-mini" data-upload-slot="end" title="上传或拖拽截图仅识别到结束时间">📷</button>
+              </div>
+              <div class="slot-sub-row">
+                <span class="unit-guides"><span>HH</span>:<span>MM</span>:<span>SS</span>:<span class="last-unit-code">CS</span></span>
+                <span class="slot-status" id="end-hint">按 Enter 可直接复制并记录</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline Validation / Warning Banner -->
+          <div class="inline-alert hidden" id="slot-alert" role="alert"></div>
+        </div>
+
+        <!-- Live Duration Output Hero Card -->
+        <div class="card result-card" id="result-card" data-state="idle">
+          <div class="result-top">
+            <div>
+              <span class="section-eyebrow">自动计算结果 · PAUSE DURATION</span>
+              <div class="ca-primary-row">
+                <button type="button" class="ca-badge-hero" id="btn-copy-ca" disabled title="点击复制 CA 停顿记号">
+                  <span id="ca-display">(0.0)</span>
+                  <span class="copy-pill">复制</span>
+                </button>
+                <button type="button" class="micro-badge hidden" id="btn-copy-micro" title="点击复制 CA 微停顿记号 (.)">
+                  <span>(.)</span>
+                  <small>微停顿 &lt;0.1s</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <div class="precision-toggle" title="CA 记号小数位数">
+                <button type="button" class="prec-btn active" data-decimals="1">0.1s 标准</button>
+                <button type="button" class="prec-btn" data-decimals="2">0.01s 精确</button>
+              </div>
+              <button type="button" class="primary-btn" id="btn-save-log" disabled>
+                ＋ 记录到转写表
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-item" data-copy-target="metric-seconds" title="点击复制秒数">
+              <span class="metric-label">精确秒数</span>
+              <strong class="metric-value" id="metric-seconds">—</strong>
+            </div>
+            <div class="metric-item" data-copy-target="metric-ms" title="点击复制毫秒数">
+              <span class="metric-label">毫秒 (ms)</span>
+              <strong class="metric-value" id="metric-ms">—</strong>
+            </div>
+            <div class="metric-item" data-copy-target="metric-tc" title="点击复制时码差值">
+              <span class="metric-label">时码差值</span>
+              <strong class="metric-value" id="metric-tc">—</strong>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">当前进制</span>
+              <strong class="metric-value" id="metric-rate">100/s (百分秒)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Screenshot OCR Panel -->
+        <div class="card ocr-card hidden" id="ocr-panel">
+          <div class="ocr-header">
+            <div>
+              <span class="section-eyebrow">截图自动识别 · SCREENSHOT OCR</span>
+              <p class="ocr-desc">在本地浏览器直接识别截图中的 <code>XX:XX:XX:XX</code> 时间码（无需上传云端）。支持单张截图同时识别起止时间，或分两次粘贴。</p>
+            </div>
+            <div class="ocr-target-group" role="radiogroup" aria-label="识别填入目标">
+              <button type="button" class="target-pill active" data-target="auto">自动分配</button>
+              <button type="button" class="target-pill" data-target="start">→ 开始时间</button>
+              <button type="button" class="target-pill" data-target="end">→ 结束时间</button>
+            </div>
+          </div>
+
+          <!-- Dropzone -->
+          <div class="dropzone" id="ocr-dropzone" tabindex="0" role="button" aria-label="点击选择图片、拖拽截图或按 Ctrl+V 粘贴截图">
+            <input type="file" id="ocr-file-input" accept="image/*" hidden />
+            <div class="dropzone-content">
+              <div class="dropzone-icon">🖼</div>
+              <div class="dropzone-text">
+                <strong>点击上传截图 / 拖入图片 / 直接按 <kbd>Ctrl+V</kbd> 粘贴</strong>
+                <span>支持 Premiere、ELAN、Audition、Praat、QuickTime 等浅色或深色界面截图</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress / Status Bar -->
+          <div class="ocr-progress hidden" id="ocr-progress">
+            <div class="progress-head">
+              <span id="ocr-status-text">正在初始化 OCR 引擎…</span>
+              <span id="ocr-status-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="ocr-progress-bar"></div>
+            </div>
+          </div>
+
+          <!-- Preview + Interactive Crop Stage -->
+          <div class="ocr-workspace hidden" id="ocr-workspace">
+            <div class="ocr-toolbar">
+              <span class="crop-tip">💡 提示：若整屏截图识别不准，可在下图<strong>按住鼠标框选时间码区域</strong>即可局部精准重识</span>
+              <div class="ocr-toolbar-btns">
+                <label class="checkbox-inline" title="强制反色（深底浅字截图可勾选，默认自动检测）">
+                  <input type="checkbox" id="ocr-force-invert" />
+                  <span>强制反色</span>
+                </label>
+                <button type="button" class="ghost-btn" id="btn-ocr-reset-crop">全图重识</button>
+                <button type="button" class="ghost-btn" id="btn-ocr-clear-img">移除图片</button>
+              </div>
+            </div>
+
+            <div class="canvas-stage" id="canvas-stage">
+              <canvas id="ocr-preview-canvas"></canvas>
+              <div class="crop-overlay hidden" id="crop-box"></div>
+            </div>
+
+            <!-- Detected Candidates -->
+            <div class="ocr-results" id="ocr-results">
+              <div class="ocr-results-head">
+                <span class="results-label">识别到的时间码</span>
+                <span class="results-meta" id="ocr-results-meta"></span>
+              </div>
+              <div class="candidate-list" id="candidate-list"></div>
+              <details class="raw-ocr-details">
+                <summary>查看原始 OCR 识别文本</summary>
+                <pre id="ocr-raw-text"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Pause History Log -->
+      <aside class="sidebar-col">
+        <div class="card log-card">
+          <div class="log-header">
+            <div>
+              <span class="section-eyebrow">转写记录 · PAUSE LOG</span>
+              <h2 class="log-title">已记录停顿 <span class="count-badge" id="log-count">0</span></h2>
+            </div>
+            <div class="log-header-actions">
+              <button type="button" class="ghost-btn" id="btn-copy-all" title="复制全部停顿记录">复制全部</button>
+              <button type="button" class="ghost-btn" id="btn-export-csv" title="导出为 CSV 表格">导出 CSV</button>
+            </div>
+          </div>
+
+          <div class="log-note-bar">
+            <input type="text" id="pause-note-input" placeholder="可选备注（如：L14 说话人A→B）后按 Enter 记录" maxlength="80" />
+          </div>
+
+          <div class="log-list" id="log-list">
+            <div class="log-empty" id="log-empty">
+              <div class="empty-glyph">(0.0)</div>
+              <p>暂无记录</p>
+              <span>输入或截图识别起止时间后，点击「记录到转写表」保存每次停顿，方便集中贴回 CA 转写稿。</span>
+            </div>
+          </div>
+
+          <div class="log-footer">
+            <span class="log-summary" id="log-summary">共 0 条</span>
+            <button type="button" class="ghost-btn danger-hover" id="btn-clear-log">清空列表</button>
+          </div>
+        </div>
+
+        <!-- Compact CA Guide Card -->
+        <div class="card guide-card">
+          <span class="section-eyebrow">CA 转写速查 · QUICK TIPS</span>
+          <ul class="tips-list">
+            <li><strong>标准停顿：</strong>精确到十分之一秒，如 <code>(0.4)</code>、<code>(1.2)</code>。</li>
+            <li><strong>微停顿：</strong>小于 0.1 秒通常记作 <code>(.)</code>，本工具会自动同时给出两种记号。</li>
+            <li><strong>连续转写：</strong>点击 <code>结束→开始</code> 可一键把上一段的结束时间挪到下一段的开始槽。</li>
+            <li><strong>快捷截图：</strong>用系统截图（<code>Win+Shift+S</code> / <code>⌘+Shift+4</code>）后，直接在本页面 <code>Ctrl+V</code> 即可自动识别。</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden file input for per-slot quick screenshot upload -->
+  <input type="file" id="slot-file-input" accept="image/*" hidden />
+
+  <script src="timecode.js"></script>
+  <script src="ocr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
