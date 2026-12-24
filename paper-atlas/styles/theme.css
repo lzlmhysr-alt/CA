@@ -1,0 +1,169 @@
+/* PaperAtlas Design Tokens — Modern Minimalist Academic (Notion / Linear aesthetic)
+   Supports 3 seamless themes: light (default), dark, paper (warm archival sepia) */
+
+:root,
+[data-theme="light"] {
+  --bg-app: #ffffff;
+  --bg-sidebar: #f7f8fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3f4f6;
+  --bg-hover: #eef0f4;
+  --bg-active: #e8eefc;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --text-faint: #9ca3af;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-text: #1d4ed8;
+
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.10);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.16);
+
+  --heat-0: #ebedf0;
+  --heat-1: #bfdbfe;
+  --heat-2: #60a5fa;
+  --heat-3: #2563eb;
+  --heat-4: #1e3a8a;
+
+  --pdf-bg: #eef0f4;
+  --hl-blend: multiply;
+}
+
+[data-theme="dark"] {
+  --bg-app: #0f1117;
+  --bg-sidebar: #141720;
+  --bg-surface: #181c27;
+  --bg-subtle: #1f2433;
+  --bg-hover: #252b3d;
+  --bg-active: rgba(96, 165, 250, 0.14);
+  --border: #262c3d;
+  --border-strong: #363f56;
+
+  --text-primary: #f3f4f6;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+
+  --accent: #60a5fa;
+  --accent-hover: #3b82f6;
+  --accent-soft: rgba(96, 165, 250, 0.15);
+  --accent-text: #93c5fd;
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.6);
+
+  --heat-0: #1e2330;
+  --heat-1: #1e3a5f;
+  --heat-2: #1d4ed8;
+  --heat-3: #3b82f6;
+  --heat-4: #93c5fd;
+
+  --pdf-bg: #11131a;
+  --hl-blend: multiply;
+}
+
+[data-theme="paper"] {
+  --bg-app: #f8f4e8;
+  --bg-sidebar: #f1ebda;
+  --bg-surface: #fbf8ef;
+  --bg-subtle: #ebe4d0;
+  --bg-hover: #e5ddc5;
+  --bg-active: rgba(15, 118, 110, 0.12);
+  --border: #ded5be;
+  --border-strong: #c9bea0;
+
+  --text-primary: #29231a;
+  --text-secondary: #534838;
+  --text-muted: #786b57;
+  --text-faint: #a1937d;
+
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: rgba(15, 118, 110, 0.12);
+  --accent-text: #0f766e;
+
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+
+  --shadow-xs: 0 1px 2px rgba(41, 35, 26, 0.05);
+  --shadow-sm: 0 2px 8px rgba(41, 35, 26, 0.08);
+  --shadow-md: 0 8px 24px rgba(41, 35, 26, 0.11);
+  --shadow-lg: 0 20px 50px rgba(41, 35, 26, 0.18);
+
+  --heat-0: #e7dfc9;
+  --heat-1: #99d5cc;
+  --heat-2: #4daea2;
+  --heat-3: #0f766e;
+  --heat-4: #134e4a;
+
+  --pdf-bg: #e7e0cc;
+  --hl-blend: multiply;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, .mono {
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+}

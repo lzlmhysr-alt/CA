@@ -1,0 +1,208 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+4 0 obj
+<< /Length 2110 >>
+stream
+BT
+/F2 18 Tf
+1 0 0 1 60 760 Tm
+(Attention Is All You Need \(PaperAtlas Sample PDF\)) Tj
+/F1 11 Tf
+1 0 0 1 60 738 Tm
+(Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez et al.) Tj
+/F1 10 Tf
+1 0 0 1 60 722 Tm
+(NeurIPS 2017  |  arXiv:1706.03762  |  Interactive Highlighter Demo Document) Tj
+/F2 13 Tf
+1 0 0 1 60 686 Tm
+(Abstract) Tj
+/F1 11 Tf
+1 0 0 1 60 666 Tm
+(The dominant sequence transduction models are based on complex recurrent or convolutional) Tj
+/F1 11 Tf
+1 0 0 1 60 650 Tm
+(neural networks that include an encoder and a decoder. The best performing models also) Tj
+/F1 11 Tf
+1 0 0 1 60 634 Tm
+(connect the encoder and decoder through an attention mechanism.) Tj
+/F1 11 Tf
+1 0 0 1 60 610 Tm
+(We propose a new simple network architecture, the Transformer, based solely on attention) Tj
+/F1 11 Tf
+1 0 0 1 60 594 Tm
+(mechanisms, dispensing with recurrence and convolutions entirely.) Tj
+/F1 11 Tf
+1 0 0 1 60 570 Tm
+(Experiments on two machine translation tasks show these models to be superior in quality) Tj
+/F1 11 Tf
+1 0 0 1 60 554 Tm
+(while being more parallelizable and requiring significantly less time to train.) Tj
+/F2 13 Tf
+1 0 0 1 60 514 Tm
+(1. Introduction) Tj
+/F1 11 Tf
+1 0 0 1 60 494 Tm
+(Recurrent neural networks, long short-term memory and gated recurrent neural networks) Tj
+/F1 11 Tf
+1 0 0 1 60 478 Tm
+(in particular, have been firmly established as state of the art approaches in sequence) Tj
+/F1 11 Tf
+1 0 0 1 60 462 Tm
+(modeling and transduction problems such as language modeling and machine translation.) Tj
+/F1 11 Tf
+1 0 0 1 60 438 Tm
+(Recurrent models typically factor computation along the symbol positions of the input) Tj
+/F1 11 Tf
+1 0 0 1 60 422 Tm
+(and output sequences. This inherently sequential nature precludes parallelization within) Tj
+/F1 11 Tf
+1 0 0 1 60 406 Tm
+(training examples, which becomes critical at longer sequence lengths.) Tj
+/F1 11 Tf
+1 0 0 1 60 382 Tm
+(Tip: Drag your mouse over any sentence on this PDF to try the 5-color Fluorescent) Tj
+/F1 11 Tf
+1 0 0 1 60 366 Tm
+(Highlighter and attach personal annotations!) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 1743 >>
+stream
+BT
+/F2 14 Tf
+1 0 0 1 60 760 Tm
+(2. Model Architecture: Scaled Dot-Product & Multi-Head Attention) Tj
+/F1 11 Tf
+1 0 0 1 60 732 Tm
+(An attention function can be described as mapping a query and a set of key-value pairs) Tj
+/F1 11 Tf
+1 0 0 1 60 716 Tm
+(to an output, where the query, keys, values, and output are all vectors.) Tj
+/F2 12 Tf
+1 0 0 1 60 682 Tm
+(2.1 Scaled Dot-Product Attention) Tj
+/F1 11 Tf
+1 0 0 1 60 660 Tm
+(We compute the dot products of the query with all keys, divide each by sqrt\(d_k\), and) Tj
+/F1 11 Tf
+1 0 0 1 60 644 Tm
+(apply a softmax function to obtain the weights on the values.) Tj
+/F1 11 Tf
+1 0 0 1 60 618 Tm
+(We scale the dot products by 1 / sqrt\(d_k\) to prevent softmax gradients from vanishing) Tj
+/F1 11 Tf
+1 0 0 1 60 602 Tm
+(when d_k is large. Without scaling, dot products grow large in magnitude.) Tj
+/F2 12 Tf
+1 0 0 1 60 566 Tm
+(2.2 Multi-Head Attention) Tj
+/F1 11 Tf
+1 0 0 1 60 544 Tm
+(Multi-head attention allows the model to jointly attend to information from different) Tj
+/F1 11 Tf
+1 0 0 1 60 528 Tm
+(representation subspaces at different positions. With a single attention head, averaging) Tj
+/F1 11 Tf
+1 0 0 1 60 512 Tm
+(inhibits this capability.) Tj
+/F2 13 Tf
+1 0 0 1 60 466 Tm
+(3. Experimental Results \(WMT 2014\)) Tj
+/F1 11 Tf
+1 0 0 1 60 444 Tm
+(On WMT 2014 English-to-German translation, Transformer \(big\) achieves 28.4 BLEU,) Tj
+/F1 11 Tf
+1 0 0 1 60 428 Tm
+(outperforming previous best ensembles by over 2.0 BLEU while training in 3.5 days.) Tj
+/F1 11 Tf
+1 0 0 1 60 404 Tm
+(On WMT 2014 English-to-French translation, our big model establishes a new single-model) Tj
+/F1 11 Tf
+1 0 0 1 60 388 Tm
+(state-of-the-art BLEU score of 41.8 at a fraction of the training cost of prior models.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 1291 >>
+stream
+BT
+/F2 14 Tf
+1 0 0 1 60 760 Tm
+(4. Why Self-Attention & Complexity Analysis) Tj
+/F1 11 Tf
+1 0 0 1 60 732 Tm
+(We compare self-attention layers to recurrent and convolutional layers along three) Tj
+/F1 11 Tf
+1 0 0 1 60 716 Tm
+(desiderata: total computational complexity per layer, parallelizable computation,) Tj
+/F1 11 Tf
+1 0 0 1 60 700 Tm
+(and maximum path length between long-range dependencies in the network.) Tj
+/F1 11 Tf
+1 0 0 1 60 668 Tm
+(Self-attention requires O\(n^2 * d\) operations and O\(n^2\) memory with respect to) Tj
+/F1 11 Tf
+1 0 0 1 60 652 Tm
+(sequence length n, while reducing maximum path length between any two positions to O\(1\).) Tj
+/F2 13 Tf
+1 0 0 1 60 610 Tm
+(5. Conclusion & Future Directions) Tj
+/F1 11 Tf
+1 0 0 1 60 588 Tm
+(In this work, we presented the Transformer, the first sequence transduction model based) Tj
+/F1 11 Tf
+1 0 0 1 60 572 Tm
+(entirely on attention, replacing the recurrent layers most commonly used in encoder-) Tj
+/F1 11 Tf
+1 0 0 1 60 556 Tm
+(decoder architectures with multi-headed self-attention.) Tj
+/F1 11 Tf
+1 0 0 1 60 530 Tm
+(Future works such as FlashAttention \(Dao et al., 2022\) and Mamba \(Gu & Dao, 2023\)) Tj
+/F1 11 Tf
+1 0 0 1 60 514 Tm
+(directly build upon or address the quadratic complexity of standard self-attention.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000000223 00000 n 
+0000002384 00000 n 
+0000002520 00000 n 
+0000004314 00000 n 
+0000004450 00000 n 
+0000005792 00000 n 
+0000005928 00000 n 
+trailer
+<< /Size 11 /Root 10 0 R >>
+startxref
+5978
+%%EOF
