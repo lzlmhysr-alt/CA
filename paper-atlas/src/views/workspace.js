@@ -10,6 +10,7 @@ import {
 
 let activePdfCtrl = null;
 let activeNotesApi = null;
+let activeSplitCleanup = null;
 let rightSubTab = 'notes'; // notes | highlights | info | relations
 let hlFilterColor = 'all';
 
@@ -17,6 +18,10 @@ export function cleanupWorkspace() {
   if (activePdfCtrl) {
     activePdfCtrl.destroy();
     activePdfCtrl = null;
+  }
+  if (activeSplitCleanup) {
+    activeSplitCleanup();
+    activeSplitCleanup = null;
   }
   activeNotesApi = null;
 }
@@ -72,10 +77,11 @@ export function renderWorkspace(container) {
         </div>
       </div>
 
-      <div class="workspace-body ${layout !== 'split' ? 'single-pane' : ''}">
-        ${layout !== 'notes' ? `<div class="pane pane-left" id="ws-pdf-pane"></div>` : ''}
+      <div class="workspace-body ${layout !== 'split' ? 'single-pane' : ''}" id="ws-split-container">
+        ${layout !== 'notes' ? `<div class="pane pane-left" id="ws-pdf-pane" style="${layout === 'split' ? `flex-basis:${store.ui.splitRatio}%` : ''}"></div>` : ''}
+        ${layout === 'split' ? `<div class="split-resizer" id="ws-split-resizer" title="左右拖拽调整 PDF 与笔记宽度比例（双击恢复 50:50）"></div>` : ''}
         ${layout !== 'pdf' ? `
-          <div class="pane" id="ws-right-pane">
+          <div class="pane pane-right" id="ws-right-pane">
             <div class="subtab-bar">
               <button class="subtab-btn ${rightSubTab === 'notes' ? 'active' : ''}" data-subtab="notes">
                 <i data-lucide="file-pen-line" style="width:14px;height:14px"></i>精读笔记
@@ -112,6 +118,52 @@ export function renderWorkspace(container) {
       store.notify();
     });
   });
+
+  // Draggable Split-Pane Resizer (25% - 75%, double-click resets to 50%)
+  const resizer = container.querySelector('#ws-split-resizer');
+  const splitBox = container.querySelector('#ws-split-container');
+  const leftPane = container.querySelector('#ws-pdf-pane');
+  if (resizer && splitBox && leftPane) {
+    let dragging = false;
+    const applyRatio = (pct) => {
+      const clamped = Math.min(75, Math.max(25, Math.round(pct * 10) / 10));
+      store.ui.splitRatio = clamped;
+      leftPane.style.flexBasis = `${clamped}%`;
+    };
+    resizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      resizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    });
+    const onMove = (e) => {
+      if (!dragging) return;
+      const rect = splitBox.getBoundingClientRect();
+      if (!rect.width) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      applyRatio(pct);
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      localStorage.setItem('pa_split_ratio', String(store.ui.splitRatio));
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    activeSplitCleanup = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    resizer.addEventListener('dblclick', () => {
+      applyRatio(50);
+      localStorage.setItem('pa_split_ratio', '50');
+      store.toast('已恢复 PDF 与笔记 50:50 比例', 'info');
+    });
+  }
 
   // 6.1 AI Auto-summary & translation
   container.querySelector('#ws-ai-summary-btn')?.addEventListener('click', async (e) => {

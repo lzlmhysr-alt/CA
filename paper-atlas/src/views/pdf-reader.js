@@ -80,6 +80,7 @@ export class PdfReaderController {
           <button class="btn btn-sm btn-icon" id="pdf-zoom-in" title="放大">
             <i data-lucide="zoom-in" style="width:14px;height:14px"></i>
           </button>
+          <button class="btn btn-sm" id="pdf-fit-width" title="自动缩放 PDF 贴合当前分屏宽度" style="padding:3px 7px">适宽</button>
         </div>
 
         <div class="row" style="gap:7px">
@@ -103,6 +104,16 @@ export class PdfReaderController {
     });
     this.mountEl.querySelector('#pdf-zoom-out')?.addEventListener('click', () => {
       this.scale = Math.max(0.6, +(this.scale - 0.15).toFixed(2));
+      this.renderAllPages();
+    });
+    this.mountEl.querySelector('#pdf-fit-width')?.addEventListener('click', async () => {
+      if (!this.pdfDoc) return;
+      const vpEl = this.mountEl.querySelector('#pdf-viewport');
+      if (!vpEl) return;
+      const page1 = await this.pdfDoc.getPage(1);
+      const baseVp = page1.getViewport({ scale: 1 });
+      const targetScale = (vpEl.clientWidth - 36) / baseVp.width;
+      this.scale = Math.min(2.4, Math.max(0.5, +targetScale.toFixed(2)));
       this.renderAllPages();
     });
     this.mountEl.querySelector('#pdf-prev-btn')?.addEventListener('click', () => this.scrollToPage(Math.max(1, this.currentPage - 1)));

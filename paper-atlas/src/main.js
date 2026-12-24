@@ -92,8 +92,8 @@ function renderApp(scope = 'all') {
         <div class="main-area">
           <header class="topbar">
             <div class="topbar-left">
-              <button class="btn btn-icon btn-ghost mobile-only" id="open-sidebar-btn" title="菜单">
-                <i data-lucide="menu" style="width:18px;height:18px"></i>
+              <button class="btn btn-icon btn-ghost" id="toggle-sidebar-btn" title="隐藏 / 显示侧边栏 (⌘\\)">
+                <i data-lucide="panel-left" style="width:17px;height:17px"></i>
               </button>
               <span class="topbar-title" id="topbar-title">全部论文</span>
             </div>
@@ -109,14 +109,20 @@ function renderApp(scope = 'all') {
       </div>
     `;
     document.getElementById('topbar-add-btn')?.addEventListener('click', () => store.openModal('addPaper'));
-    document.getElementById('open-sidebar-btn')?.addEventListener('click', () => {
-      store.ui.mobileSidebarOpen = true;
+    document.getElementById('toggle-sidebar-btn')?.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        store.ui.mobileSidebarOpen = !store.ui.mobileSidebarOpen;
+      } else {
+        store.ui.sidebarCollapsed = !store.ui.sidebarCollapsed;
+        localStorage.setItem('pa_sidebar_collapsed', store.ui.sidebarCollapsed ? '1' : '0');
+      }
       store.notify();
     });
   }
 
   const sidebarEl = document.getElementById('sidebar-el');
   sidebarEl.classList.toggle('open', Boolean(ui.mobileSidebarOpen));
+  sidebarEl.classList.toggle('collapsed', Boolean(ui.sidebarCollapsed));
   renderSidebar(sidebarEl);
   renderTopbarTimer(document.getElementById('topbar-timer-slot'));
 
@@ -165,12 +171,17 @@ function renderApp(scope = 'all') {
   window.lucide?.createIcons({ attrs: { 'stroke-width': 1.8 } });
 }
 
-// Global keyboard shortcuts: Cmd/Ctrl+K Command Palette, ESC closes modal
+// Global keyboard shortcuts: Cmd/Ctrl+K Command Palette, Cmd/Ctrl+\ Toggle Sidebar, ESC closes modal
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (store.ui.activeModal === 'cmdk') store.closeModal();
     else store.openModal('cmdk');
+  } else if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+    e.preventDefault();
+    store.ui.sidebarCollapsed = !store.ui.sidebarCollapsed;
+    localStorage.setItem('pa_sidebar_collapsed', store.ui.sidebarCollapsed ? '1' : '0');
+    store.notify();
   } else if (e.key === 'Escape' && store.ui.activeModal) {
     store.closeModal();
   }

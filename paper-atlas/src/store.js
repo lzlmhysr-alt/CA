@@ -29,6 +29,8 @@ class Store {
         sortBy: 'updatedAt',   // updatedAt | completedAt | rating | year | title
       },
       selectedDate: null,      // clicked heatmap day filter
+      sidebarCollapsed: localStorage.getItem('pa_sidebar_collapsed') === '1',
+      splitRatio: Math.min(75, Math.max(25, Number(localStorage.getItem('pa_split_ratio')) || 52)),
       mobileSidebarOpen: false,
       activeModal: null,       // null | 'addPaper' | 'settings' | 'cmdk' | 'shareCard' | 'collection'
       modalPayload: null,
