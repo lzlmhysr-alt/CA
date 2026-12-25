@@ -341,6 +341,9 @@ function renderSettingsModal(root, initialTab = 'gdrive') {
                 ${gdrive.isSignedIn() ? `<button class="btn btn-danger" id="gd-disconnect-btn">断开连接</button>` : ''}
                 ${s.gdriveLastSyncAt ? `<span class="small muted">上次同步：${s.gdriveLastSyncAt.replace('T', ' ').slice(0, 19)}</span>` : ''}
               </div>
+              <div id="gd-live-status" class="small" style="min-height:18px;color:${gdrive.lastError ? 'var(--danger)' : 'var(--text-muted)'}">
+                ${gdrive.lastError ? `⚠️ 上次错误：${escapeHtml(gdrive.lastError)}` : ''}
+              </div>
 
               <details style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--bg-sidebar)" ${!s.gdriveClientId ? 'open' : ''}>
                 <summary style="font-weight:650;cursor:pointer;font-size:13px">📖 3 分钟免费获取你的专属 Google OAuth Client ID（无需绑卡）</summary>
@@ -440,18 +443,31 @@ function renderSettingsModal(root, initialTab = 'gdrive') {
         });
         store.toast('Google Drive 配置已保存', 'success');
       });
-      root.querySelector('#gd-connect-btn')?.addEventListener('click', async () => {
-        store.updateSettings({
-          gdriveClientId: root.querySelector('#cfg-gd-cid').value.trim(),
-          gdriveAutoSync: root.querySelector('#cfg-gd-auto').checked,
-        });
-        try {
-          if (gdrive.isSignedIn()) await store.syncGoogleDrive(false);
-          else await store.connectAndSyncDrive();
-          paint();
-        } catch (err) {
-          store.toast(err.message, 'error');
+      root.querySelector('#gd-connect-btn')?.addEventListener('click', () => {
+        const cid = root.querySelector('#cfg-gd-cid').value.trim();
+        const autoSync = root.querySelector('#cfg-gd-auto').checked;
+        // Mutate settings silently BEFORE OAuth so we DO NOT destroy modal DOM or break Safari/mobile click gesture!
+        store.state.settings.gdriveClientId = cid;
+        store.state.settings.gdriveAutoSync = autoSync;
+        const btn = root.querySelector('#gd-connect-btn');
+        const statusEl = root.querySelector('#gd-live-status');
+        if (btn) btn.disabled = true;
+        if (statusEl) {
+          statusEl.style.color = 'var(--accent-text)';
+          statusEl.textContent = gdrive.isSignedIn() ? '正在双向同步中，请稍候...' : '正在打开 Google 授权窗口...';
         }
+        const task = gdrive.isSignedIn() ? store.syncGoogleDrive(false) : store.connectAndSyncDrive();
+        task.then(() => {
+          store.persist(false);
+          paint();
+        }).catch((err) => {
+          if (btn) btn.disabled = false;
+          if (statusEl) {
+            statusEl.style.color = 'var(--danger)';
+            statusEl.textContent = `❌ 同步失败：${err.message}`;
+          }
+          store.toast(err.message, 'error');
+        });
       });
       root.querySelector('#gd-disconnect-btn')?.addEventListener('click', () => {
         gdrive.disconnect();

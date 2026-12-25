@@ -21,8 +21,10 @@ export function renderSidebar(container) {
   const syncLabel = ui.syncMessage
     ? ui.syncMessage
     : gdrive.isSignedIn()
-      ? `Drive 已同步 · ${formatRelativeTime(state.settings?.gdriveLastSyncAt)}`
-      : '连接 Google Drive 同步';
+      ? `Drive 已连接 · ${formatRelativeTime(state.settings?.gdriveLastSyncAt)}`
+      : state.settings?.gdriveClientId
+        ? '一键同步 Google Drive'
+        : '连接 Google Drive 同步';
 
   container.innerHTML = `
     <div class="brand-row">
@@ -142,10 +144,15 @@ export function renderSidebar(container) {
 
   container.querySelector('#open-cmdk-btn')?.addEventListener('click', () => store.openModal('cmdk'));
   container.querySelector('#add-col-btn')?.addEventListener('click', () => store.openModal('collection'));
-  container.querySelector('#open-settings-btn')?.addEventListener('click', () => store.openModal('settings', { tab: 'general' }));
+  container.querySelector('#open-settings-btn')?.addEventListener('click', () => store.openModal('settings', { tab: 'gdrive' }));
   container.querySelector('#sidebar-sync-btn')?.addEventListener('click', () => {
     if (gdrive.isSignedIn()) {
       store.syncGoogleDrive(false);
+    } else if (store.state.settings?.gdriveClientId) {
+      // One-click direct OAuth + sync right from sidebar (synchronous user gesture for Safari/mobile!)
+      store.connectAndSyncDrive().catch(() => {
+        store.openModal('settings', { tab: 'gdrive' });
+      });
     } else {
       store.openModal('settings', { tab: 'gdrive' });
     }

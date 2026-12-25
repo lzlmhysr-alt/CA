@@ -356,10 +356,11 @@ $$
       aiApiKey: '',
       aiBaseUrl: 'https://api.openai.com/v1',
       aiModel: 'gemini-2.5-flash',
-      gdriveClientId: '',
-      gdriveAutoSync: false,
+      gdriveClientId: '831489633008-8laivj28hlcp4119g2erk1vscsm9mfn0.apps.googleusercontent.com',
+      gdriveAutoSync: true,
       gdriveLastSyncAt: '',
       gdriveFolderId: '',
     },
+    deletedIds: {},
   };
 }

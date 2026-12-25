@@ -4,6 +4,8 @@ import { createSeedState } from './seed.js';
 import { gdrive } from './gdrive.js';
 import { uid, todayStr } from './utils.js';
 
+const DEFAULT_GDRIVE_CLIENT_ID = '831489633008-8laivj28hlcp4119g2erk1vscsm9mfn0.apps.googleusercontent.com';
+
 class Store {
   constructor() {
     this.state = null;
@@ -59,10 +61,16 @@ class Store {
       saved = createSeedState();
       await saveLibraryState(saved);
     }
+    if (!saved.settings) saved.settings = {};
+    if (!saved.settings.gdriveClientId) saved.settings.gdriveClientId = DEFAULT_GDRIVE_CLIENT_ID;
+    if (!saved.deletedIds) saved.deletedIds = {};
     this.state = saved;
     this.imageUrlMap = await getAllImageObjectUrls();
     this.applyTheme(this.state.settings?.theme || 'light');
     this.notify();
+    if (gdrive.isSignedIn() && this.state.settings?.gdriveAutoSync) {
+      this.syncGoogleDrive(true).catch(() => {});
+    }
   }
 
   subscribe(fn) {
@@ -211,8 +219,16 @@ class Store {
     return p;
   }
 
+  _markDeleted(id) {
+    if (!this.state.deletedIds) this.state.deletedIds = {};
+    this.state.deletedIds[id] = new Date().toISOString();
+  }
+
   async deletePaper(id) {
     const p = this.getPaper(id);
+    this._markDeleted(id);
+    this.state.highlights.filter(h => h.paperId === id).forEach(h => this._markDeleted(h.id));
+    this.state.relations.filter(r => r.fromId === id || r.toId === id).forEach(r => this._markDeleted(r.id));
     this.state.papers = this.state.papers.filter(x => x.id !== id);
     this.state.highlights = this.state.highlights.filter(h => h.paperId !== id);
     this.state.relations = this.state.relations.filter(r => r.fromId !== id && r.toId !== id);
@@ -280,6 +296,7 @@ class Store {
   }
 
   deleteHighlight(id) {
+    this._markDeleted(id);
     this.state.highlights = this.state.highlights.filter(x => x.id !== id);
     this.persist();
   }
@@ -305,6 +322,7 @@ class Store {
   }
 
   deleteRelation(id) {
+    this._markDeleted(id);
     this.state.relations = this.state.relations.filter(r => r.id !== id);
     this.persist();
   }
@@ -319,6 +337,7 @@ class Store {
   }
 
   deleteCollection(id) {
+    this._markDeleted(id);
     this.state.collections = this.state.collections.filter(c => c.id !== id);
     for (const p of this.state.papers) {
       if (p.collectionId === id) p.collectionId = '';
@@ -341,6 +360,10 @@ class Store {
   }
 
   clearSampleData() {
+    this.state.papers.forEach(p => this._markDeleted(p.id));
+    this.state.highlights.forEach(h => this._markDeleted(h.id));
+    this.state.relations.forEach(r => this._markDeleted(r.id));
+    this.state.readingLogs.forEach(l => this._markDeleted(l.id));
     this.state.papers = [];
     this.state.highlights = [];
     this.state.relations = [];
@@ -407,10 +430,13 @@ class Store {
   }
 
   // Google Drive Sync (7.4-C)
-  async connectAndSyncDrive() {
-    const clientId = this.state.settings?.gdriveClientId;
-    await gdrive.connect(clientId);
-    return await this.syncGoogleDrive(false);
+  connectAndSyncDrive() {
+    const clientId = (this.state.settings?.gdriveClientId || DEFAULT_GDRIVE_CLIENT_ID).trim();
+    if (gdrive.isSignedIn()) {
+      return this.syncGoogleDrive(false);
+    }
+    // Call gdrive.connect synchronously in click stack so mobile/Safari never block OAuth popup!
+    return gdrive.connect(clientId).then(() => this.syncGoogleDrive(false));
   }
 
   async syncGoogleDrive(silent = false) {
@@ -431,7 +457,7 @@ class Store {
         const pdfNote = (summary.uploadedPdfs || summary.downloadedPdfs)
           ? `（上传 ${summary.uploadedPdfs} / 下载 ${summary.downloadedPdfs} 份 PDF）`
           : '';
-        this.toast(`Google Drive 同步成功 ${pdfNote}`, 'success');
+        this.toast(`同步成功！当前共 ${summary.paperCount} 篇论文 ${pdfNote}`, 'success');
       }
       this.notify();
       return summary;
