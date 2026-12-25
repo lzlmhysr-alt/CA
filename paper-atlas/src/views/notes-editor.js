@@ -4,10 +4,9 @@ import { saveImageBlob } from '../db.js';
 import { renderMarkdown, ACADEMIC_NOTE_TEMPLATE, escapeHtml, uid } from '../utils.js';
 
 const NOTE_FONTS = {
-  sans:  { label: '无衬线', css: '-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' },
-  serif: { label: '学术宋体', css: 'Georgia, "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif' },
-  kaiti: { label: '优雅楷体', css: '"Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif' },
-  mono:  { label: '等宽字体', css: '"SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace' },
+  heiti:      { label: '中文 · 黑体', css: '"SimHei", "Heiti SC", "STHeiti", "PingFang SC", "Microsoft YaHei", sans-serif' },
+  calibri:    { label: 'English · Calibri', css: '"Calibri", "Carlito", "Segoe UI", "SimHei", "Heiti SC", sans-serif' },
+  udkyokasho: { label: '日本語 · UD Digi Kyokasho NK-R', css: '"UD Digi Kyokasho NK-R", "UD デジタル 教科書体 NK-R", "Klee", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif' },
 };
 
 const NOTE_SIZES = [12, 13, 14, 15, 16, 18, 20, 22];
@@ -16,8 +15,8 @@ export function mountNotesEditor(container, paper, { onNotesChange } = {}) {
   let mode = 'preview'; // edit | preview | split
   if (!paper.notes || !paper.notes.trim()) mode = 'split';
 
-  let fontKey = localStorage.getItem('pa_note_font') || 'sans';
-  if (!NOTE_FONTS[fontKey]) fontKey = 'sans';
+  let fontKey = localStorage.getItem('pa_note_font') || 'heiti';
+  if (!NOTE_FONTS[fontKey]) fontKey = 'heiti';
   let fontSize = Number(localStorage.getItem('pa_note_size')) || 14;
   if (!NOTE_SIZES.includes(fontSize)) fontSize = 14;
 

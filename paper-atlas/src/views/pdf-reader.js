@@ -11,6 +11,101 @@ async function getPdfJs() {
   return pdfjsLib;
 }
 
+/**
+ * Merge fragmented/overlapping TextLayer selection rects into clean, non-overlapping per-line
+ * fluorescent marker bands (eliminates double-underlines and dark stacked alpha stripes).
+ */
+function mergeHighlightRects(rects = []) {
+  const valid = rects.filter(r => r && r.w > 0.15 && r.h > 0.15 && r.h < 25);
+  if (valid.length <= 1) return valid;
+
+  // Drop giant wrapper/container boxes that span multiple lines
+  const heights = valid.map(r => r.h).sort((a, b) => a - b);
+  const medH = heights[Math.floor(heights.length / 2)] || 1.5;
+  const filtered = valid.filter(r => r.h <= medH * 2.1);
+  const pool = filtered.length ? filtered : valid;
+
+  // Sort by vertical center then horizontal start
+  const sorted = [...pool].sort((a, b) => {
+    const cyA = a.y + a.h / 2;
+    const cyB = b.y + b.h / 2;
+    if (Math.abs(cyA - cyB) > medH * 0.5) return cyA - cyB;
+    return a.x - b.x;
+  });
+
+  // Group into visual lines
+  const lines = [];
+  for (const r of sorted) {
+    const cy = r.y + r.h / 2;
+    let targetLine = null;
+    for (const line of lines) {
+      if (Math.abs(cy - line.cy) <= Math.max(0.45, medH * 0.55)) {
+        targetLine = line;
+        break;
+      }
+    }
+    if (!targetLine) {
+      lines.push({ cy, rects: [r] });
+    } else {
+      targetLine.rects.push(r);
+      targetLine.cy = targetLine.rects.reduce((s, item) => s + item.y + item.h / 2, 0) / targetLine.rects.length;
+    }
+  }
+
+  // Merge each line into a single clean horizontal band (splitting only if there's a huge column gap > 6%)
+  const merged = [];
+  for (const line of lines) {
+    const row = line.rects.sort((a, b) => a.x - b.x);
+    const ys = row.map(r => r.y).sort((a, b) => a - b);
+    const hs = row.map(r => r.h).sort((a, b) => a - b);
+    const lineY = ys[Math.floor(ys.length / 2)];
+    const lineH = Math.min(medH * 1.25, hs[Math.floor(hs.length / 2)]);
+
+    let cur = { x: row[0].x, right: row[0].x + row[0].w };
+    for (let i = 1; i < row.length; i++) {
+      const r = row[i];
+      if (r.x <= cur.right + 5.5) {
+        cur.right = Math.max(cur.right, r.x + r.w);
+      } else {
+        merged.push({
+          x: +cur.x.toFixed(3),
+          y: +lineY.toFixed(3),
+          w: +(cur.right - cur.x).toFixed(3),
+          h: +lineH.toFixed(3),
+        });
+        cur = { x: r.x, right: r.x + r.w };
+      }
+    }
+    merged.push({
+      x: +cur.x.toFixed(3),
+      y: +lineY.toFixed(3),
+      w: +(cur.right - cur.x).toFixed(3),
+      h: +lineH.toFixed(3),
+    });
+  }
+
+  // Prevent adjacent lines from vertically overlapping (keep a crisp hairline gap)
+  merged.sort((a, b) => a.y - b.y || a.x - b.x);
+  const gap = 0.14;
+  for (let i = 0; i < merged.length - 1; i++) {
+    const a = merged[i];
+    const b = merged[i + 1];
+    // Only trim if horizontally overlapping (same column)
+    const horizOverlap = a.x < b.x + b.w && b.x < a.x + a.w;
+    if (horizOverlap && a.y + a.h > b.y - gap) {
+      const mid = (a.y + a.h + b.y) / 2;
+      const newAH = Math.max(0.6, mid - gap / 2 - a.y);
+      const newBY = mid + gap / 2;
+      const newBH = Math.max(0.6, b.y + b.h - newBY);
+      a.h = +newAH.toFixed(3);
+      b.y = +newBY.toFixed(3);
+      b.h = +newBH.toFixed(3);
+    }
+  }
+
+  return merged;
+}
+
 export class PdfReaderController {
   constructor(mountEl, paper, { onInsertQuote, onHighlightsChanged } = {}) {
     this.mountEl = mountEl;
@@ -340,7 +435,8 @@ export class PdfReaderController {
     const list = (store.state.highlights || []).filter(h => h.paperId === this.paper.id && h.pageNumber === pageNum);
     for (const hl of list) {
       const c = HIGHLIGHT_COLORS[hl.color] || HIGHLIGHT_COLORS.yellow;
-      for (const rect of (hl.rects || [])) {
+      const cleanRects = mergeHighlightRects(hl.rects || []);
+      for (const rect of cleanRects) {
         const div = document.createElement('div');
         div.className = 'pdf-hl-rect';
         div.dataset.hlId = hl.id;
@@ -350,7 +446,7 @@ export class PdfReaderController {
         div.style.width = `${rect.w}%`;
         div.style.height = `${rect.h}%`;
         div.style.background = c.rgba;
-        div.style.borderBottom = `2px solid ${c.border}`;
+        div.style.borderRadius = '3px';
         div.addEventListener('click', (e) => {
           e.stopPropagation();
           this.openHighlightPopover(hl, e.clientX, e.clientY);
@@ -394,13 +490,14 @@ export class PdfReaderController {
     const rawRects = Array.from(range.getClientRects()).filter(r => r.width > 2 && r.height > 2);
     if (!rawRects.length) return;
 
-    // Convert to zoom-invariant percentage coordinates relative to pageWrap
-    const normRects = rawRects.map(r => ({
+    // Convert to zoom-invariant percentage coordinates & merge into clean per-line bands
+    const rawNorm = rawRects.map(r => ({
       x: +(((r.left - pageRect.left) / pageRect.width) * 100).toFixed(3),
       y: +(((r.top - pageRect.top) / pageRect.height) * 100).toFixed(3),
       w: +((r.width / pageRect.width) * 100).toFixed(3),
       h: +((r.height / pageRect.height) * 100).toFixed(3),
     }));
+    const normRects = mergeHighlightRects(rawNorm);
 
     // Anchor floating bar above selection
     const first = rawRects[0];
