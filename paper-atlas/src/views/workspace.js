@@ -11,8 +11,14 @@ import {
 let activePdfCtrl = null;
 let activeNotesApi = null;
 let activeSplitCleanup = null;
+let activeRightRefresh = null;
 let rightSubTab = 'notes'; // notes | highlights | info | relations
 let hlFilterColor = 'all';
+
+export function refreshWorkspaceAfterSync() {
+  if (activeRightRefresh) activeRightRefresh();
+  if (activePdfCtrl) activePdfCtrl.refreshAllHighlights();
+}
 
 export function cleanupWorkspace() {
   if (activePdfCtrl) {
@@ -24,6 +30,7 @@ export function cleanupWorkspace() {
     activeSplitCleanup = null;
   }
   activeNotesApi = null;
+  activeRightRefresh = null;
 }
 
 export function renderWorkspace(container) {
@@ -251,6 +258,7 @@ export function renderWorkspace(container) {
     }
     window.lucide?.createIcons({ attrs: { 'stroke-width': 1.8 } });
   };
+  activeRightRefresh = renderRightTab;
 
   container.querySelectorAll('[data-subtab]').forEach(btn => {
     btn.addEventListener('click', () => {

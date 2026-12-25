@@ -282,7 +282,54 @@ class GoogleDriveSync {
       return new Date(delTs).getTime() >= itemTs;
     };
 
-    const mergeById = (arrA = [], arrB = []) => {
+    const mergePaperRecord = (localP, remoteP) => {
+      const tLocal = new Date(localP.updatedAt || localP.addedAt || 0).getTime();
+      const tRemote = new Date(remoteP.updatedAt || remoteP.addedAt || 0).getTime();
+      const base = tRemote > tLocal ? { ...localP, ...remoteP } : { ...remoteP, ...localP };
+
+      // Field-level safe merge for detailed reading notes (NEVER let empty notes overwrite real notes!)
+      const localNotes = (localP.notes || '').trim();
+      const remoteNotes = (remoteP.notes || '').trim();
+      if (localNotes && !remoteNotes) {
+        base.notes = localP.notes;
+        base.notesUpdatedAt = localP.notesUpdatedAt || localP.updatedAt || new Date().toISOString();
+      } else if (!localNotes && remoteNotes) {
+        base.notes = remoteP.notes;
+        base.notesUpdatedAt = remoteP.notesUpdatedAt || remoteP.updatedAt || new Date().toISOString();
+      } else if (localNotes && remoteNotes) {
+        const ntLocal = new Date(localP.notesUpdatedAt || localP.updatedAt || 0).getTime();
+        const ntRemote = new Date(remoteP.notesUpdatedAt || remoteP.updatedAt || 0).getTime();
+        if (ntRemote > ntLocal) {
+          base.notes = remoteP.notes;
+          base.notesUpdatedAt = remoteP.notesUpdatedAt || remoteP.updatedAt;
+        } else if (ntLocal > ntRemote) {
+          base.notes = localP.notes;
+          base.notesUpdatedAt = localP.notesUpdatedAt || localP.updatedAt;
+        } else {
+          // Equal timestamps (legacy records): keep the richer note so nothing is lost
+          base.notes = remoteP.notes.length >= localP.notes.length ? remoteP.notes : localP.notes;
+        }
+      }
+
+      // Preserve non-empty TL;DR / abstract / links / PDF status & merge rereadLogs by ID
+      if (!base.tldr) base.tldr = localP.tldr || remoteP.tldr || '';
+      if (!base.abstract) base.abstract = localP.abstract || remoteP.abstract || '';
+      if (!base.url) base.url = localP.url || remoteP.url || '';
+      if (!base.codeUrl) base.codeUrl = localP.codeUrl || remoteP.codeUrl || '';
+      base.hasPdf = Boolean(localP.hasPdf || remoteP.hasPdf);
+      base.totalPages = Math.max(Number(localP.totalPages) || 0, Number(remoteP.totalPages) || 0);
+      base.currentPage = Math.max(Number(localP.currentPage) || 0, Number(remoteP.currentPage) || 0);
+      base.readCount = Math.max(Number(localP.readCount) || 0, Number(remoteP.readCount) || 0);
+
+      const rrMap = new Map();
+      for (const r of (localP.rereadLogs || [])) rrMap.set(r.id, r);
+      for (const r of (remoteP.rereadLogs || [])) if (!rrMap.has(r.id)) rrMap.set(r.id, r);
+      base.rereadLogs = Array.from(rrMap.values());
+
+      return base;
+    };
+
+    const mergeById = (arrA = [], arrB = [], isPapers = false) => {
       const map = new Map();
       for (const item of arrA) {
         if (!isDeleted(item)) map.set(item.id, item);
@@ -292,6 +339,8 @@ class GoogleDriveSync {
         const cur = map.get(item.id);
         if (!cur) {
           map.set(item.id, item);
+        } else if (isPapers) {
+          map.set(item.id, mergePaperRecord(cur, item));
         } else {
           const tCur = new Date(cur.updatedAt || cur.createdAt || 0).getTime();
           const tNew = new Date(item.updatedAt || item.createdAt || 0).getTime();
@@ -305,13 +354,13 @@ class GoogleDriveSync {
     const localOnlySeed = Boolean(local.isSeeded) && !remote.isSeeded;
     const remoteOnlySeed = Boolean(remote.isSeeded) && !local.isSeeded;
 
-    const pick = (key) => {
+    const pick = (key, isPapers = false) => {
       if (localOnlySeed) return (remote[key] || []).filter(i => !isDeleted(i));
       if (remoteOnlySeed) return (local[key] || []).filter(i => !isDeleted(i));
-      return mergeById(local[key], remote[key]);
+      return mergeById(local[key], remote[key], isPapers);
     };
 
-    const basePapers = pick('papers');
+    const basePapers = pick('papers', true);
     const baseHighlights = pick('highlights');
     const baseRelations = pick('relations');
     const baseLogs = pick('readingLogs');
@@ -421,7 +470,7 @@ class GoogleDriveSync {
         settings: {
           theme: merged.settings?.theme || 'light',
           aiProvider: merged.settings?.aiProvider || 'gemini',
-          aiModel: merged.settings?.aiModel || 'gemini-2.5-flash',
+          aiModel: merged.settings?.aiModel || 'gemini-4-hydrogen',
           gdriveAutoSync: merged.settings?.gdriveAutoSync || false,
         },
       };

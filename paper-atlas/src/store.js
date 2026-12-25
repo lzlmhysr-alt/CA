@@ -71,6 +71,9 @@ class Store {
     if (gdrive.isSignedIn() && this.state.settings?.gdriveAutoSync) {
       this.syncGoogleDrive(true).catch(() => {});
     }
+    window.addEventListener('beforeunload', () => {
+      if (this.state) saveLibraryState(this.state).catch(() => {});
+    });
   }
 
   subscribe(fn) {
@@ -198,11 +201,17 @@ class Store {
     return paper;
   }
 
-  updatePaper(id, patch, silent = false) {
+  updatePaper(id, patch, silent = false, opts = {}) {
     const p = this.getPaper(id);
     if (!p) return null;
     const prevStatus = p.status;
-    Object.assign(p, patch, { updatedAt: new Date().toISOString() });
+    const now = new Date().toISOString();
+    const extra = {};
+    if (!opts.skipBumpUpdatedAt) extra.updatedAt = now;
+    if (patch.notes !== undefined && patch.notes !== p.notes) {
+      extra.notesUpdatedAt = now;
+    }
+    Object.assign(p, patch, extra);
 
     if (patch.status && patch.status !== prevStatus) {
       if (patch.status === 'reading' && !p.startedAt) p.startedAt = todayStr();
@@ -455,11 +464,12 @@ class Store {
       this.ui.syncMessage = '';
       if (!silent) {
         const pdfNote = (summary.uploadedPdfs || summary.downloadedPdfs)
-          ? `（上传 ${summary.uploadedPdfs} / 下载 ${summary.downloadedPdfs} 份 PDF）`
+          ? ` · PDF ↑${summary.uploadedPdfs}/↓${summary.downloadedPdfs}`
           : '';
-        this.toast(`同步成功！当前共 ${summary.paperCount} 篇论文 ${pdfNote}`, 'success');
+        const notesCount = (this.state.papers || []).filter(p => (p.notes || '').trim().length > 0).length;
+        this.toast(`同步成功！共 ${summary.paperCount} 篇论文（含 ${notesCount} 篇精读笔记${pdfNote}）`, 'success');
       }
-      this.notify();
+      this.notify('afterSync');
       return summary;
     } catch (e) {
       this.ui.syncMessage = '';

@@ -299,7 +299,7 @@ export class PdfReaderController {
       this.numPages = this.pdfDoc.numPages;
 
       if (!this.paper.totalPages || this.paper.totalPages !== this.numPages) {
-        store.updatePaper(this.paper.id, { totalPages: this.numPages }, true);
+        store.updatePaper(this.paper.id, { totalPages: this.numPages }, true, { skipBumpUpdatedAt: true });
       }
       await this.renderAllPages();
     } catch (err) {
@@ -419,7 +419,7 @@ export class PdfReaderController {
             this.currentPage = p;
             const indEl = this.mountEl.querySelector('#pdf-page-indicator');
             if (indEl) indEl.textContent = `${p} / ${this.numPages}`;
-            store.updatePaper(this.paper.id, { currentPage: p }, true);
+            store.updatePaper(this.paper.id, { currentPage: p }, true, { skipBumpUpdatedAt: true });
           }
           break;
         }

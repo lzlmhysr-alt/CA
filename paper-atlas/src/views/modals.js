@@ -370,7 +370,15 @@ function renderSettingsModal(root, initialTab = 'gdrive') {
                 </div>
                 <div class="form-field">
                   <label class="form-label">模型名称 (Model)</label>
-                  <input class="input mono" id="cfg-ai-model" value="${escapeHtml(s.aiModel || 'gemini-2.5-flash')}" placeholder="gemini-2.5-flash / deepseek-chat / gpt-4o-mini" />
+                  <input class="input mono" id="cfg-ai-model" value="${escapeHtml(s.aiModel || 'gemini-4-hydrogen')}" placeholder="gemini-4-neon / gemini-4-hydrogen / deepseek-chat" />
+                </div>
+                <div class="form-field full" id="gemini-presets-row" style="display:${s.aiProvider !== 'openai' ? 'flex' : 'none'}">
+                  <label class="form-label">Gemini 4 快捷选择</label>
+                  <div class="row wrap" style="gap:6px">
+                    <button type="button" class="btn btn-sm" data-preset-model="gemini-4-neon">⚡ gemini-4-neon（旗舰推理·付费API）</button>
+                    <button type="button" class="btn btn-sm" data-preset-model="gemini-4-hydrogen">🆓 gemini-4-hydrogen（极速1M·支持免费额度）</button>
+                    <button type="button" class="btn btn-sm" data-preset-model="gemini-4-carbon">💎 gemini-4-carbon（前沿模型·付费API）</button>
+                  </div>
                 </div>
                 <div class="form-field full">
                   <label class="form-label">API Key（仅存在本机浏览器 IndexedDB，同步云盘时会自动脱敏不上传）</label>
@@ -479,9 +487,17 @@ function renderSettingsModal(root, initialTab = 'gdrive') {
       provSel?.addEventListener('change', (e) => {
         const isOpenai = e.target.value === 'openai';
         root.querySelector('#openai-url-row').style.display = isOpenai ? 'flex' : 'none';
+        const gRow = root.querySelector('#gemini-presets-row');
+        if (gRow) gRow.style.display = isOpenai ? 'none' : 'flex';
         const mInp = root.querySelector('#cfg-ai-model');
         if (isOpenai && mInp.value.startsWith('gemini')) mInp.value = 'deepseek-chat';
-        if (!isOpenai && !mInp.value.startsWith('gemini')) mInp.value = 'gemini-2.5-flash';
+        if (!isOpenai && !mInp.value.startsWith('gemini')) mInp.value = 'gemini-4-hydrogen';
+      });
+      root.querySelectorAll('[data-preset-model]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mInp = root.querySelector('#cfg-ai-model');
+          if (mInp) mInp.value = btn.dataset.presetModel;
+        });
       });
       root.querySelector('#cfg-save-btn')?.addEventListener('click', () => {
         store.updateSettings({

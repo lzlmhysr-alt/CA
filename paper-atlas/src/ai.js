@@ -4,7 +4,7 @@
 async function callLLM(settings, systemPrompt, userPrompt, history = []) {
   const provider = settings?.aiProvider || 'gemini';
   const apiKey = (settings?.aiApiKey || '').trim();
-  const model = (settings?.aiModel || (provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini')).trim();
+  const model = (settings?.aiModel || (provider === 'gemini' ? 'gemini-4-hydrogen' : 'gpt-4o-mini')).trim();
 
   if (!apiKey) {
     throw new Error('请先点击左下角「设置 → AI 助手」配置你的 Gemini 或 OpenAI 兼容 API Key');
@@ -33,7 +33,8 @@ async function callLLM(settings, systemPrompt, userPrompt, history = []) {
       throw new Error(`Gemini API 错误 (${res.status}): ${errTxt.slice(0, 180)}`);
     }
     const json = await res.json();
-    const out = json.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
+    const parts = json.candidates?.[0]?.content?.parts || [];
+    const out = parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('');
     if (!out) throw new Error('Gemini 返回内容为空');
     return out;
   } else {

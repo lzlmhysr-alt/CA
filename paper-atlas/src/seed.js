@@ -355,7 +355,7 @@ $$
       aiProvider: 'gemini', // gemini | openai
       aiApiKey: '',
       aiBaseUrl: 'https://api.openai.com/v1',
-      aiModel: 'gemini-2.5-flash',
+      aiModel: 'gemini-4-hydrogen',
       gdriveClientId: '831489633008-8laivj28hlcp4119g2erk1vscsm9mfn0.apps.googleusercontent.com',
       gdriveAutoSync: true,
       gdriveLastSyncAt: '',

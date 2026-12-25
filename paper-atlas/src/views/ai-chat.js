@@ -24,7 +24,7 @@ export function renderAiChat(container) {
   const hasKey = Boolean((state.settings?.aiApiKey || '').trim());
   const providerLabel = state.settings?.aiProvider === 'openai'
     ? `OpenAI 兼容 (${state.settings?.aiModel || 'gpt-4o-mini'})`
-    : `Google Gemini (${state.settings?.aiModel || 'gemini-2.5-flash'})`;
+    : `Google Gemini (${state.settings?.aiModel || 'gemini-4-hydrogen'})`;
 
   container.innerHTML = `
     <div class="ai-shell">

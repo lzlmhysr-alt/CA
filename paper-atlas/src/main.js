@@ -2,7 +2,7 @@
 import { store } from './store.js';
 import { renderSidebar } from './views/sidebar.js';
 import { renderLibrary } from './views/library.js';
-import { renderWorkspace, cleanupWorkspace } from './views/workspace.js';
+import { renderWorkspace, cleanupWorkspace, refreshWorkspaceAfterSync } from './views/workspace.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderGraph, cleanupGraph } from './views/graph.js';
 import { renderAiChat } from './views/ai-chat.js';
@@ -156,6 +156,9 @@ function renderApp(scope = 'all') {
     if (lastRoute !== 'workspace' || lastWorkspaceKey !== wsKey) {
       renderWorkspace(host);
       lastWorkspaceKey = wsKey;
+    } else if (scope === 'afterSync') {
+      // Refresh synced notes, highlights & metadata without reloading the PDF canvas!
+      refreshWorkspaceAfterSync();
     }
   } else if (ui.route === 'dashboard') {
     renderDashboard(host);
